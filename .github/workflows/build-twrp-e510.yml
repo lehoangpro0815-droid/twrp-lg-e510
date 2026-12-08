@@ -83,4 +83,4 @@ jobs:
           path: |
             omni/out/target/product/e510/recovery.img
             recovery.img.sha256
-           if-no-files-found: error
+          if-no-files-found: error
