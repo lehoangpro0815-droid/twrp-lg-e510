@@ -51,8 +51,8 @@ jobs:
           set -euxo pipefail
           mkdir -p omni/device/lge
           cp -r device/lge/e510 omni/device/lge/e510
-          file omni/device/lge/e510/kernel
-          test -s omni/device/lge/e510/kernel
+          file cm11/device/lge/e510/kernel
+          test -s cm11/device/lge/e510/kernel
 
       - name: Build TWRP recovery
         run: |

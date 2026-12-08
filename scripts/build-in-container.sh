@@ -25,9 +25,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 gcc --version | head -n 1
 
-cd /omni
+cd /cm11
 source build/envsetup.sh
-lunch omni_e510-eng
+lunch cm_e510-eng
 make -j4 recoveryimage
 
 test -s out/target/product/e510/recovery.img
