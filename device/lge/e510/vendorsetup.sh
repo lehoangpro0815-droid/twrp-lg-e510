@@ -1,1 +1,1 @@
-add_lunch_combo omni_e510-eng
+add_lunch_combo cm_e510-eng

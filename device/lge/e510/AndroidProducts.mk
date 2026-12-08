@@ -1,2 +1,2 @@
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/omni_e510.mk
+    $(LOCAL_DIR)/cm_e510.mk
