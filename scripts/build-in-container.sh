@@ -36,8 +36,14 @@ make --version | head -n 1
 cd /cm11
 source build/envsetup.sh
 lunch cm_e510-eng
-make -j"$(nproc)" recoveryimage
+if make -j"$(nproc)" recoveryimage; then
+  echo "recoveryimage built within the partition size limit"
+else
+  echo "recoveryimage failed; measuring the ramdisk and trying trimmed variants"
+  bash /scripts/analyze-ramdisk.sh
+fi
 
 IMG=out/target/product/e510/recovery.img
 test -s "$IMG"
 ls -l "$IMG"
+test "$(stat -c %s "$IMG")" -le 5136384
