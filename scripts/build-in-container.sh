@@ -2,7 +2,7 @@
 # Runs inside an ubuntu:14.04 container (see .github/workflows/build-twrp-e510.yml).
 # The CM11 (2014) tree needs gcc 4.8 + openjdk-7, which are not available on
 # modern Ubuntu runners, hence the old container.
-set -euxo pipefail
+set -exo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
