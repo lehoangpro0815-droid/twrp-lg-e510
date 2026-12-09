@@ -28,11 +28,13 @@ jobs:
 
       - name: Install repo tool
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git curl python3
+          set -euxo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q git curl python3
           mkdir -p "$HOME/bin"
           curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
           chmod +x "$HOME/bin/repo"
+          "$HOME/bin/repo" --version
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: Sync CM11 ARMv6 source
@@ -41,18 +43,30 @@ jobs:
           git config --global user.name "github-actions"
           git config --global user.email "github-actions@users.noreply.github.com"
           git config --global color.ui false
+
           mkdir -p cm11
           cd cm11
           repo init --depth=1 -u https://github.com/androidarmv6/android.git -b cm-11.0
-          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
+
+          # Drop the projects whose upstream repos are gone (see manifests/local.xml)
+          mkdir -p .repo/local_manifests
+          cp ../manifests/local.xml .repo/local_manifests/local.xml
+          repo manifest > /dev/null
+
+          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
+
+          df -h "$PWD"
 
       - name: Add E510 device tree
         run: |
           set -euxo pipefail
           mkdir -p cm11/device/lge
           cp -r device/lge/e510 cm11/device/lge/e510
+          rm -rf cm11/device/lge/e510/.git
           file cm11/device/lge/e510/kernel
           test -s cm11/device/lge/e510/kernel
+          test -s cm11/bootable/recovery-twrp/Android.mk
+          grep -q '2\.8\.1\.0' cm11/bootable/recovery-twrp/variables.h
 
       - name: Build TWRP recovery
         run: |
@@ -68,12 +82,8 @@ jobs:
         run: |
           set -euxo pipefail
           IMG=cm11/out/target/product/e510/recovery.img
-          test -s "$IMG"
-          SIZE=$(stat -c %s "$IMG")
-          echo "size=$SIZE"
-          test "$SIZE" -le 5242880
           ls -lh "$IMG"
-          file "$IMG"
+          python3 scripts/verify-recovery.py "$IMG" device/lge/e510/kernel 5242880
           sha256sum "$IMG" | tee recovery.img.sha256
 
       - name: Upload TWRP image

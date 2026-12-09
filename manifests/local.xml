@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Local manifest for the cm-11.0 androidarmv6 tree.
+
+  Two projects listed in the upstream default.xml no longer exist on GitHub,
+  which makes a plain "repo sync" abort:
+
+    androidarmv6/android_external_chromium_org   (404)
+    cyngn/android_vendor_cyngn                   (404)
+
+  Neither is needed to build a recovery image, so they are removed here.
+  The rest of the chromium_org sub-projects and the darwin/mips prebuilts are
+  also dropped: they are irrelevant on a Linux/ARM build host and only cost
+  a few GB of sync time / disk space on the CI runner.
+-->
+<manifest>
+  <remove-project name="androidarmv6/android_external_chromium_org" />
+  <remove-project name="androidarmv6/android_external_chromium" />
+
+  <remove-project name="platform/external/chromium_org/sdch/open-vcdiff" />
+  <remove-project name="platform/external/chromium_org/testing/gtest" />
+  <remove-project name="platform/external/chromium_org/third_party/WebKit" />
+  <remove-project name="platform/external/chromium_org/third_party/angle" />
+  <remove-project name="platform/external/chromium_org/third_party/eyesfree/src/android/java/src/com/googlecode/eyesfree/braille" />
+  <remove-project name="platform/external/chromium_org/third_party/freetype" />
+  <remove-project name="platform/external/chromium_org/third_party/icu" />
+  <remove-project name="platform/external/chromium_org/third_party/leveldatabase/src" />
+  <remove-project name="platform/external/chromium_org/third_party/libjingle/source/talk" />
+  <remove-project name="platform/external/chromium_org/third_party/libphonenumber/src/phonenumbers" />
+  <remove-project name="platform/external/chromium_org/third_party/libphonenumber/src/resources" />
+  <remove-project name="platform/external/chromium_org/third_party/mesa/src" />
+  <remove-project name="CyanogenMod/android_external_chromium_org_third_party_openssl" />
+  <remove-project name="platform/external/chromium_org/third_party/opus/src" />
+  <remove-project name="platform/external/chromium_org/third_party/ots" />
+  <remove-project name="platform/external/chromium_org/third_party/sfntly/cpp/src" />
+  <remove-project name="platform/external/chromium_org/third_party/skia/gyp" />
+  <remove-project name="platform/external/chromium_org/third_party/skia/include" />
+  <remove-project name="platform/external/chromium_org/third_party/skia/src" />
+  <remove-project name="platform/external/chromium_org/third_party/smhasher/src" />
+  <remove-project name="platform/external/chromium_org/third_party/yasm/source/patched-yasm" />
+  <remove-project name="platform/external/chromium_org/tools/grit" />
+  <remove-project name="platform/external/chromium_org/tools/gyp" />
+  <remove-project name="platform/external/chromium_org/v8" />
+
+  <remove-project name="cyngn/android_vendor_cyngn" />
+
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/x86/x86_64-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/arm/arm-eabi-4.6" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/arm/arm-eabi-4.7" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/arm/arm-linux-androideabi-4.6" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/arm/arm-linux-androideabi-4.7" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/host/headers" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/host/i686-apple-darwin-4.2.1" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/mips/mipsel-linux-android-4.6" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/mips/mipsel-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/x86/i686-linux-android-4.6" />
+  <remove-project name="platform/prebuilts/gcc/darwin-x86/x86/i686-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/mips/mipsel-linux-android-4.6" />
+  <remove-project name="platform/prebuilts/gcc/linux-x86/mips/mipsel-linux-android-4.7" />
+  <remove-project name="platform/prebuilts/clang/darwin-x86/mips/3.3" />
+  <remove-project name="platform/prebuilts/clang/linux-x86/mips/3.3" />
+</manifest>

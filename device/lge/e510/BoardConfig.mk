@@ -20,7 +20,6 @@ BOARD_FLASH_BLOCK_SIZE := 131072
 
 BOARD_HAS_NO_SELECT_BUTTON := true
 TARGET_RECOVERY_FSTAB := device/lge/e510/recovery.fstab
-TARGET_RECOVERY_INITRC := device/lge/e510/init.recovery.e510.rc
 TARGET_RECOVERY_PIXEL_FORMAT := RGB_565
 TARGET_RECOVERY_LCD_BACKLIGHT_PATH := /sys/class/leds/lcd-backlight/brightness
 DEVICE_RESOLUTION := 320x480
@@ -29,12 +28,14 @@ TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
 TW_MAX_BRIGHTNESS := 255
 TW_NO_SCREEN_BLANK := true
 TW_NO_REBOOT_BOOTLOADER := true
+
+# Recovery partition is only 5 MiB (0x00500000) and the kernel alone takes
+# ~3.1 MiB, so keep the ramdisk as small as possible (TWRP 2.8.1 flags).
 TW_EXCLUDE_SUPERSU := true
 TW_EXCLUDE_ENCRYPTED_BACKUPS := true
-TW_EXCLUDE_NTFS_3G := true
-TW_EXCLUDE_F2FS := true
-TW_EXCLUDE_EXFAT := true
-TW_EXCLUDE_HFAT := true
-TW_EXCLUDE_FUSE_EXFAT := true
-TW_EXCLUDE_FUSE_F2FS := true
-TW_EXCLUDE_TWRPAPP := true
+TW_EXCLUDE_MTP := true
+TW_NO_EXFAT := true
+TW_NO_EXFAT_FUSE := true
+# Strip target binaries, otherwise the unstripped recovery binary alone does
+# not fit in the ramdisk.
+TARGET_STRIP_MODULE := true
