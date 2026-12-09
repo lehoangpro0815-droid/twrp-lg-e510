@@ -2,6 +2,12 @@ TARGET_ARCH := arm
 TARGET_ARCH_VARIANT := armv6-vfp
 TARGET_CPU_ABI := armeabi
 TARGET_CPU_ABI2 := armeabi-v6l
+# bionic needs a CPU variant; "arm11" selects libc/arch-arm/arm11 (ARM1136,
+# ARMv6) instead of the ARMv7-tuned "generic" fallback, whose Thumb code does
+# not assemble for ARMv6. Copied from device/qcom/msm7x27/BoardConfigCommon.mk.
+TARGET_CPU_VARIANT := arm11
+ARCH_ARM_HAVE_TLS_REGISTER := true
+TARGET_ARCH_LOWMEM := true
 TARGET_BOARD_PLATFORM := msm7x27
 TARGET_BOOTLOADER_BOARD_NAME := e510
 TARGET_OTA_ASSERT_DEVICE := univa,e510
@@ -21,6 +27,9 @@ BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_HAS_NO_SELECT_BUTTON := true
 TARGET_RECOVERY_FSTAB := device/lge/e510/recovery.fstab
 TARGET_RECOVERY_PIXEL_FORMAT := RGB_565
+# Same as device/qcom/msm7x27: the old Adreno/ICS blobs and this 2.6.35 kernel
+# are happier without PIE.
+TARGET_DISABLE_ARM_PIE := true
 TARGET_RECOVERY_LCD_BACKLIGHT_PATH := /sys/class/leds/lcd-backlight/brightness
 DEVICE_RESOLUTION := 320x480
 
