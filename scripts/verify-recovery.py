@@ -3,11 +3,10 @@
 
 Usage: verify-recovery.py <recovery.img> <expected-kernel> <max-size-bytes>
 """
+import gzip
 import io
-import os
 import struct
 import sys
-import tarfile
 
 IMG, KERNEL, MAXSIZE = sys.argv[1], sys.argv[2], int(sys.argv[3])
 
@@ -21,16 +20,19 @@ if data[:8] != b"ANDROID!":
 if page_size not in (2048, 4096, 8192, 16384, 32768, 65536, 131072):
     sys.exit("suspicious page size %d" % page_size)
 
+
 def pages(n):
     return (n + page_size - 1) // page_size if n else 0
 
-expected_total = (1 + pages(kernel_size) + pages(ramdisk_size) + pages(second_size)) * page_size
+
+expected_total = (1 + pages(kernel_size) + pages(ramdisk_size) +
+                  pages(second_size)) * page_size
 print("page_size        : %d" % page_size)
 print("kernel_size      : %d (%.2f MiB)" % (kernel_size, kernel_size / 1048576))
 print("ramdisk_size     : %d (%.2f MiB)" % (ramdisk_size, ramdisk_size / 1048576))
 print("second_size      : %d" % second_size)
 print("header_version   : %d" % header_version)
-print("image_size       : %d" % len(data))
+print("image_size       : %d (%.2f MiB)" % (len(data), len(data) / 1048576))
 print("expected size    : %d" % expected_total)
 print("partition limit  : %d (%.2f MiB)" % (MAXSIZE, MAXSIZE / 1048576))
 
@@ -47,21 +49,28 @@ if kernel != ref:
     sys.exit("kernel in image differs from %s" % KERNEL)
 print("kernel           : matches %s" % KERNEL)
 
-# TWRP 2.8.x ramdisk is gzip compressed
 if ramdisk[:2] != b"\x1f\x8b":
     sys.exit("recovery ramdisk is not gzip compressed")
-raw = io.BytesIO()
-import gzip
-raw.write(gzip.decompress(ramdisk))
-raw.seek(0)
+raw = io.BytesIO(gzip.decompress(ramdisk))
 
+# mkbootfs writes a "newc" cpio archive
 names = set()
-try:
-    with tarfile.open(fileobj=raw) as tf:
-        for m in tf:
-            names.add(m.name.lstrip("./"))
-except tarfile.TarError as e:
-    sys.exit("ramdisk is not a tar archive: %s" % e)
+offset = 0
+blob = raw.getvalue()
+while True:
+    if blob[offset:offset + 6] not in (b"070701", b"070702"):
+        sys.exit("bad cpio magic at offset %d" % offset)
+    hdr = blob[offset + 6:offset + 110]
+    fields = [int(hdr[i:i + 8], 16) for i in range(0, 104, 8)]
+    filesize, namesize = fields[6], fields[11]
+    name_start = offset + 110
+    name = blob[name_start:name_start + namesize - 1].decode("utf-8", "replace")
+    offset = name_start + namesize
+    offset = (offset + 3) & ~3
+    offset += (filesize + 3) & ~3
+    if name == "TRAILER!!!":
+        break
+    names.add(name.lstrip("./"))
 
 for required in ("init.rc", "sbin/recovery", "etc/recovery.fstab"):
     if required not in names:
