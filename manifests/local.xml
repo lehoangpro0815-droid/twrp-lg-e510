@@ -59,4 +59,13 @@
   <remove-project name="platform/prebuilts/gcc/linux-x86/mips/mipsel-linux-android-4.7" />
   <remove-project name="platform/prebuilts/clang/darwin-x86/mips/3.3" />
   <remove-project name="platform/prebuilts/clang/linux-x86/mips/3.3" />
+
+  <!--
+    Kernel source for the LG E510 (msm7x27, ARMv6). It is not part of the
+    androidarmv6 manifest, but the device now builds the kernel from source:
+    the prebuilt gzip zImage is 3.3 MiB and leaves no room for the TWRP
+    ramdisk in the 5 MiB recovery partition.
+  -->
+  <project name="lgics/lge-kernel-msm7x27" path="kernel/lge/msm7x27"
+           remote="github" revision="jellybean" />
 </manifest>

@@ -13,7 +13,13 @@ TARGET_BOOTLOADER_BOARD_NAME := e510
 TARGET_OTA_ASSERT_DEVICE := univa,e510
 RECOVERY_VARIANT := twrp
 
-TARGET_PREBUILT_KERNEL := device/lge/e510/kernel
+# Build the 2.6.35 kernel from source instead of using the 3.3 MiB prebuilt
+# zImage: a gzip kernel plus the TWRP ramdisk does not fit in the 5 MiB
+# recovery partition, but the same kernel built with XZ (which this tree
+# already selects, CONFIG_KERNEL_XZ) is about 1 MiB smaller. The kernel is
+# also built with CONFIG_RD_XZ so the ramdisk can be XZ compressed too.
+TARGET_KERNEL_SOURCE := kernel/lge/msm7x27
+TARGET_KERNEL_CONFIG := cyanogenmod_e510_defconfig
 BOARD_KERNEL_CMDLINE := mem=471M console=ttyMSM2,115200n8 androidboot.hardware=e510
 BOARD_KERNEL_BASE := 0x12800000
 BOARD_KERNEL_PAGESIZE := 2048

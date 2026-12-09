@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Sanity-check a TWRP recovery.img before it is published.
 
-Usage: verify-recovery.py <recovery.img> <expected-kernel> <max-size-bytes>
+Usage: verify-recovery.py <recovery.img> <max-size-bytes>
 """
 import gzip
-import io
+import lzma
 import struct
 import sys
 
-IMG, KERNEL, MAXSIZE = sys.argv[1], sys.argv[2], int(sys.argv[3])
+IMG, MAXSIZE = sys.argv[1], int(sys.argv[2])
 
 data = open(IMG, "rb").read()
 if data[:8] != b"ANDROID!":
@@ -44,19 +44,30 @@ ramdisk_off = kernel_off + pages(kernel_size) * page_size
 kernel = data[kernel_off:kernel_off + kernel_size]
 ramdisk = data[ramdisk_off:ramdisk_off + ramdisk_size]
 
-ref = open(KERNEL, "rb").read()
-if kernel != ref:
-    sys.exit("kernel in image differs from %s" % KERNEL)
-print("kernel           : matches %s" % KERNEL)
+if struct.unpack_from("<I", kernel, 0x24)[0] != 0x016f2818:
+    sys.exit("kernel is not an ARM zImage (bad magic at 0x24)")
+print("kernel           : ARM zImage")
+xz_at = kernel.find(b"\xfd7zXZ\x00")
+gz_at = kernel.find(b"\x1f\x8b\x08")
+if xz_at > 0 and (gz_at < 0 or xz_at < gz_at):
+    print("kernel compress  : xz")
+elif gz_at > 0:
+    print("kernel compress  : gzip")
+else:
+    print("kernel compress  : unknown")
 
-if ramdisk[:2] != b"\x1f\x8b":
-    sys.exit("recovery ramdisk is not gzip compressed")
-raw = io.BytesIO(gzip.decompress(ramdisk))
+if ramdisk[:2] == b"\x1f\x8b":
+    print("ramdisk compress : gzip")
+    blob = gzip.decompress(ramdisk)
+elif ramdisk[:6] == b"\xfd7zXZ\x00":
+    print("ramdisk compress : xz")
+    blob = lzma.decompress(ramdisk)
+else:
+    sys.exit("unknown recovery ramdisk compression")
 
 # mkbootfs writes a "newc" cpio archive
 names = set()
 offset = 0
-blob = raw.getvalue()
 while True:
     if blob[offset:offset + 6] not in (b"070701", b"070702"):
         sys.exit("bad cpio magic at offset %d" % offset)

@@ -23,7 +23,7 @@ apt-get install -y --no-install-recommends \
   lib32ncurses5-dev lib32readline-gplv2-dev lib32z1-dev libc6-dev-i386 \
   libesd0-dev libncurses5-dev libsdl1.2-dev libssl-dev libwxgtk2.8-dev \
   libxml2-utils lzop openjdk-7-jdk pngcrush python schedtool squashfs-tools \
-  unzip xsltproc zip zlib1g-dev
+  unzip xsltproc xz-utils zip zlib1g-dev
 
 export JAVA_HOME=/usr/lib/jvm/java-7-openjdk-amd64
 export PATH="$JAVA_HOME/bin:$PATH"

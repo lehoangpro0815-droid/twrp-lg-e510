@@ -1,20 +1,29 @@
 #!/bin/bash
-# Diagnostic: the E510 recovery partition is 5 MiB (0x00500000) but TWRP 2.8.1
-# plus the 3.1 MiB kernel does not fit. This script prints where the ramdisk
-# space goes and measures how much each removable component would save.
+# Fallback diagnostic for when recovery.img does not fit in the 5 MiB
+# recovery partition. It reports where the ramdisk space goes, and measures
+# how much each removable component would save, using both gzip and XZ.
 #
-# If one of the (progressively smaller) variants fits, it is packaged as
-# out/target/product/e510/recovery.img so the rest of the pipeline can verify
-# and upload it; the script then exits 0. Otherwise it exits 1 and the build
-# step fails, but the size report above still tells us what to trim.
+# If a variant fits it is packaged as out/target/product/e510/recovery.img
+# (the kernel is built with CONFIG_RD_XZ, so the ramdisk is XZ compressed)
+# and the script exits 0. Otherwise it exits 1 after printing the report.
 set -o pipefail
 
 HOSTBIN=out/host/linux-x86/bin
 ROOT=out/target/product/e510/recovery/root
-KERNEL=device/lge/e510/kernel
 CMDLINE="mem=471M console=ttyMSM2,115200n8 androidboot.hardware=e510"
 # assert-max-file-size allows this much for a 5 MiB partition (NAND spare area).
 LIMIT=5136384
+
+if [ -f out/target/product/e510/kernel ]; then
+  KERNEL=out/target/product/e510/kernel
+else
+  KERNEL=device/lge/e510/kernel
+fi
+
+if [ ! -d "$ROOT" ]; then
+  echo "no recovery ramdisk was produced; this is not a size problem"
+  exit 1
+fi
 
 TEST=$(mktemp -d)
 trap 'rm -rf "$TEST"' EXIT
@@ -24,6 +33,8 @@ du -sh "$ROOT"/* 2>/dev/null
 
 echo "===== largest files in ramdisk ====="
 du -ab "$ROOT" 2>/dev/null | sort -rn | head -40 | sed "s|$ROOT/||"
+
+xz_ramdisk() { xz -9 --check=crc32 --lzma2=dict=1MiB -c "$1"; }
 
 image_size() { # $1 = compressed ramdisk
   "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$1" \
@@ -40,24 +51,26 @@ step() {
   local name=$1
   shift
   local dir=$TEST/$name
-  local p
+  local p rd gz img status
   cp -a "$variant" "$dir"
   for p in "$@"; do
     rm -rf "$dir"/$p
   done
   variant=$dir
-  "$HOSTBIN/mkbootfs" "$dir" 2>/dev/null | gzip -9 -n > "$TEST/$name.gz"
-  local rd img status
-  rd=$(stat -c %s "$TEST/$name.gz")
-  img=$(image_size "$TEST/$name.gz")
+  "$HOSTBIN/mkbootfs" "$dir" 2>/dev/null > "$TEST/$name.cpio"
+  gz=$(gzip -9 -n -c "$TEST/$name.cpio" | wc -c)
+  xz_ramdisk "$TEST/$name.cpio" > "$TEST/$name.xz"
+  rd=$(stat -c %s "$TEST/$name.xz")
+  img=$(image_size "$TEST/$name.xz")
   if [ "$img" -le "$LIMIT" ]; then status="FITS"; else status="too big"; fi
-  printf '%-12s ramdisk_gz=%8d image=%8d  %s\n' "$name" "$rd" "$img" "$status"
+  printf '%-12s gz=%8d xz=%8d image=%8d  %s\n' "$name" "$gz" "$rd" "$img" "$status"
   if [ "$img" -le "$LIMIT" ] && [ -z "$WINNER" ]; then
     WINNER=$name
   fi
 }
 
 echo "===== variant sizes (each row includes all rows above it) ====="
+echo "kernel: $(stat -c %s "$KERNEL") bytes (limit $LIMIT)"
 step baseline
 step no-parted     sbin/parted
 step no-fs-tools   sbin/dosfsck sbin/dosfslabel sbin/mkdosfs sbin/e2fsck \
@@ -65,12 +78,9 @@ step no-fs-tools   sbin/dosfsck sbin/dosfslabel sbin/mkdosfs sbin/e2fsck \
 step no-ttf        lib/libft2.so res/fonts
 step no-busybox    sbin/busybox
 
-echo "limit=$LIMIT"
-
 if [ -n "$WINNER" ]; then
   echo "variant '$WINNER' fits; packaging recovery.img"
-  cp "$TEST/$WINNER.gz" "$TEST/ramdisk.gz"
-  "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$TEST/ramdisk.gz" \
+  "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$TEST/$WINNER.xz" \
     --base 0x12800000 --pagesize 2048 --cmdline "$CMDLINE" \
     -o out/target/product/e510/recovery.img
   ls -l out/target/product/e510/recovery.img
