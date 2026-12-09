@@ -8,14 +8,15 @@ export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
 
 # archive.ubuntu.com still carries the trusty pockets; old-releases.ubuntu.com
-# no longer does, so do not switch this to old-releases.
+# no longer does, so do not switch this to old-releases. Signatures are skipped
+# (trusted=yes) because the 14.04 image ships a very old apt keyring.
 cat > /etc/apt/sources.list <<'SOURCES'
-deb http://archive.ubuntu.com/ubuntu trusty main universe restricted multiverse
-deb http://archive.ubuntu.com/ubuntu trusty-updates main universe restricted multiverse
-deb http://archive.ubuntu.com/ubuntu trusty-security main universe restricted multiverse
+deb [trusted=yes] http://archive.ubuntu.com/ubuntu trusty main universe restricted multiverse
+deb [trusted=yes] http://archive.ubuntu.com/ubuntu trusty-updates main universe restricted multiverse
+deb [trusted=yes] http://archive.ubuntu.com/ubuntu trusty-security main universe restricted multiverse
 SOURCES
 
-apt-get update
+apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=3 update
 apt-get install -y --no-install-recommends \
   bison build-essential curl flex g++-4.8 g++-4.8-multilib g++-multilib \
   gcc-4.8 gcc-4.8-multilib gcc-multilib git-core gnupg gperf \
