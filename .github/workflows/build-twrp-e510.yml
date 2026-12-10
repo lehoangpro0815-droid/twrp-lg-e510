@@ -66,20 +66,26 @@ jobs:
           test -s cm11/bootable/recovery-twrp/Android.mk
           grep -q '2\.8\.1\.0' cm11/bootable/recovery-twrp/variables.h
 
-          # The kernel is now built from source. Keep its XZ image compression
-          # (already selected by the defconfig) and also enable XZ initramfs
-          # decompression so the recovery ramdisk can be XZ compressed.
+          # Do not use XZ anywhere: the XZ build bootlooped on the device, most
+          # likely because the XZ decompressor backported into this 2.6.35
+          # kernel is broken. LZMA is supported natively by this kernel for
+          # both the kernel image (CONFIG_KERNEL_LZMA) and the initramfs
+          # (CONFIG_RD_LZMA), and compresses as well as XZ, so the image still
+          # fits in the 5 MiB recovery partition.
           test -d cm11/kernel/lge/msm7x27
           DEFCONFIG=cm11/kernel/lge/msm7x27/arch/arm/configs/cyanogenmod_e510_defconfig
           test -f "$DEFCONFIG"
-          sed -i 's/^# CONFIG_RD_XZ is not set$/CONFIG_RD_XZ=y/' "$DEFCONFIG"
-          grep -qx 'CONFIG_RD_XZ=y' "$DEFCONFIG"
-          grep -qx 'CONFIG_KERNEL_XZ=y' "$DEFCONFIG"
+          sed -i 's/^CONFIG_KERNEL_XZ=y$/# CONFIG_KERNEL_XZ is not set/' "$DEFCONFIG"
+          sed -i 's/^# CONFIG_KERNEL_LZMA is not set$/CONFIG_KERNEL_LZMA=y/' "$DEFCONFIG"
+          sed -i 's/^# CONFIG_RD_LZMA is not set$/CONFIG_RD_LZMA=y/' "$DEFCONFIG"
+          grep -qx 'CONFIG_KERNEL_LZMA=y' "$DEFCONFIG"
+          grep -qx 'CONFIG_RD_LZMA=y' "$DEFCONFIG"
+          ! grep -qx 'CONFIG_KERNEL_XZ=y' "$DEFCONFIG"
 
-          # Compress the recovery ramdisk with XZ rather than gzip.
+          # Compress the recovery ramdisk with LZMA (lzma_alone) rather than gzip.
           ( cd cm11/build
-            git apply --verbose "$GITHUB_WORKSPACE/patches/0001-recovery-xz-ramdisk.patch"
-            grep -n 'xz -9' core/Makefile )
+            git apply --verbose "$GITHUB_WORKSPACE/patches/0001-recovery-lzma-ramdisk.patch"
+            grep -n 'format=lzma' core/Makefile )
 
       - name: Build TWRP recovery
         run: |

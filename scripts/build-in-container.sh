@@ -33,6 +33,13 @@ java -version
 gcc --version | head -n 1
 make --version | head -n 1
 
+# The 2.6.35 kernel Makefile calls "lzma" to compress the kernel image.
+# xz-utils in 14.04 ships the lzma wrapper; create it if this image lacks it.
+if ! command -v lzma >/dev/null 2>&1; then
+  ln -s /usr/bin/xz /usr/bin/lzma
+fi
+lzma --version | head -n 1
+
 cd /cm11
 source build/envsetup.sh
 lunch cm_e510-eng

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Fallback diagnostic for when recovery.img does not fit in the 5 MiB
 # recovery partition. It reports where the ramdisk space goes, and measures
-# how much each removable component would save, using both gzip and XZ.
+# how much each removable component would save, using both gzip and LZMA.
 #
 # If a variant fits it is packaged as out/target/product/e510/recovery.img
-# (the kernel is built with CONFIG_RD_XZ, so the ramdisk is XZ compressed)
+# (the kernel is built with CONFIG_RD_LZMA, so the ramdisk is LZMA compressed)
 # and the script exits 0. Otherwise it exits 1 after printing the report.
 set -o pipefail
 
@@ -34,7 +34,7 @@ du -sh "$ROOT"/* 2>/dev/null
 echo "===== largest files in ramdisk ====="
 du -ab "$ROOT" 2>/dev/null | sort -rn | head -40 | sed "s|$ROOT/||"
 
-xz_ramdisk() { xz -9 --check=crc32 --lzma2=dict=1MiB -c "$1"; }
+lzma_ramdisk() { xz --format=lzma -6e -c "$1"; }
 
 image_size() { # $1 = compressed ramdisk
   "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$1" \
@@ -59,11 +59,11 @@ step() {
   variant=$dir
   "$HOSTBIN/mkbootfs" "$dir" 2>/dev/null > "$TEST/$name.cpio"
   gz=$(gzip -9 -n -c "$TEST/$name.cpio" | wc -c)
-  xz_ramdisk "$TEST/$name.cpio" > "$TEST/$name.xz"
-  rd=$(stat -c %s "$TEST/$name.xz")
-  img=$(image_size "$TEST/$name.xz")
+  lzma_ramdisk "$TEST/$name.cpio" > "$TEST/$name.lzma"
+  rd=$(stat -c %s "$TEST/$name.lzma")
+  img=$(image_size "$TEST/$name.lzma")
   if [ "$img" -le "$LIMIT" ]; then status="FITS"; else status="too big"; fi
-  printf '%-12s gz=%8d xz=%8d image=%8d  %s\n' "$name" "$gz" "$rd" "$img" "$status"
+  printf '%-12s gz=%8d lzma=%8d image=%8d  %s\n' "$name" "$gz" "$rd" "$img" "$status"
   if [ "$img" -le "$LIMIT" ] && [ -z "$WINNER" ]; then
     WINNER=$name
   fi
@@ -80,7 +80,7 @@ step no-busybox    sbin/busybox
 
 if [ -n "$WINNER" ]; then
   echo "variant '$WINNER' fits; packaging recovery.img"
-  "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$TEST/$WINNER.xz" \
+  "$HOSTBIN/mkbootimg" --kernel "$KERNEL" --ramdisk "$TEST/$WINNER.lzma" \
     --base 0x12800000 --pagesize 2048 --cmdline "$CMDLINE" \
     -o out/target/product/e510/recovery.img
   ls -l out/target/product/e510/recovery.img

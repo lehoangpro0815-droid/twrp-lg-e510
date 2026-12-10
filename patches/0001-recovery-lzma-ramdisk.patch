@@ -5,7 +5,7 @@
  	$(recovery_uncompressed_ramdisk)
  	@echo -e ${CL_CYN}"----- Making recovery ramdisk ------"${CL_RST}
 -	$(MINIGZIP) < $(recovery_uncompressed_ramdisk) > $@
-+	xz -9 --check=crc32 --lzma2=dict=1MiB < $(recovery_uncompressed_ramdisk) > $@
++	xz --format=lzma -6e -c < $(recovery_uncompressed_ramdisk) > $@
  
  ifndef BOARD_CUSTOM_BOOTIMG_MK
  $(INSTALLED_RECOVERYIMAGE_TARGET): $(MKBOOTIMG) \

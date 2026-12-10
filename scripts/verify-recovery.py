@@ -49,10 +49,13 @@ if struct.unpack_from("<I", kernel, 0x24)[0] != 0x016f2818:
 print("kernel           : ARM zImage")
 xz_at = kernel.find(b"\xfd7zXZ\x00")
 gz_at = kernel.find(b"\x1f\x8b\x08")
+lzma_at = kernel.find(b"\x5d\x00\x00", 0x1000)
 if xz_at > 0 and (gz_at < 0 or xz_at < gz_at):
     print("kernel compress  : xz")
 elif gz_at > 0:
     print("kernel compress  : gzip")
+elif lzma_at > 0:
+    print("kernel compress  : lzma")
 else:
     print("kernel compress  : unknown")
 
@@ -62,6 +65,9 @@ if ramdisk[:2] == b"\x1f\x8b":
 elif ramdisk[:6] == b"\xfd7zXZ\x00":
     print("ramdisk compress : xz")
     blob = lzma.decompress(ramdisk)
+elif ramdisk[:1] == b"\x5d":
+    print("ramdisk compress : lzma")
+    blob = lzma.decompress(ramdisk, format=lzma.FORMAT_ALONE)
 else:
     sys.exit("unknown recovery ramdisk compression")
 
