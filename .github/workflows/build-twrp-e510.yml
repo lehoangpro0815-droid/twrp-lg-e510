@@ -105,6 +105,25 @@ jobs:
           python3 scripts/verify-recovery.py "$IMG" 5242880
           sha256sum "$IMG" | tee recovery.img.sha256
 
+      - name: Collect GPL build info
+        run: |
+          set -euxo pipefail
+          K=cm11/kernel/lge/msm7x27
+          {
+            echo "kernel_repo=$(git -C "$K" config --get remote.origin.url)"
+            echo "kernel_branch=jellybean"
+            echo "kernel_commit=$(git -C "$K" rev-parse HEAD)"
+            echo "kernel_defconfig=arch/arm/configs/cyanogenmod_e510_defconfig"
+            echo "kernel_defconfig_sha256=$(sha256sum "$K"/arch/arm/configs/cyanogenmod_e510_defconfig | cut -d' ' -f1)"
+            echo "ramdisk_patch_sha256=$(sha256sum patches/0001-recovery-lzma-ramdisk.patch | cut -d' ' -f1)"
+            echo "ramdisk_patch_build_tree_commit=$(git -C cm11/build rev-parse HEAD)"
+            echo "device_tree_repo=https://github.com/$GITHUB_REPOSITORY"
+            echo "device_tree_commit=$GITHUB_SHA"
+            echo "workflow_run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } | tee BUILDINFO.txt
+          git -C "$K" diff > kernel-defconfig.patch
+          cp "$K"/arch/arm/configs/cyanogenmod_e510_defconfig cyanogenmod_e510_defconfig
+
       - name: Upload TWRP image
         uses: actions/upload-artifact@v4
         with:
@@ -112,4 +131,7 @@ jobs:
           path: |
             cm11/out/target/product/e510/recovery.img
             recovery.img.sha256
+            BUILDINFO.txt
+            kernel-defconfig.patch
+            cyanogenmod_e510_defconfig
           if-no-files-found: error
