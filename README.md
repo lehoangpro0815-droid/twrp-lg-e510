@@ -1,3 +1,5 @@
+fail
+
 # TWRP 2.8.1 for the LG E510 (univa)
 
 Builds a TWRP 2.8.1 recovery image for the LG Optimus Hub (E510) on top of the
